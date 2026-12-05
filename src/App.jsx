@@ -1,7 +1,7 @@
-
 import { useEffect, useState } from 'react'
 import './App.css'
 
+const BASE_URL = import.meta.env.BASE_URL
 /*
   FOTOGRAFÍAS EXTERNAS
   Se cargan directamente desde Internet.
@@ -326,7 +326,7 @@ function App() {
         <div className="container nav-content">
           <a href="#inicio" className="brand" onClick={cerrarMenu}>
             <img
-              src="/imagenes/logo_itsa.png"
+              src={`${BASE_URL}imagenes/logo_itsa.png`}
               alt="Logotipo del ITSA"
               className="brand-itsa"
             />
@@ -474,7 +474,7 @@ function App() {
 
               <div className="hero-armadillo">
                 <img
-                  src="/imagenes/logo_armadillo1.png"
+                 src={`${BASE_URL}imagenes/logo_armadillo1.png`}
                   alt="Armadillo representativo del ITSA"
                 />
               </div>
@@ -515,7 +515,7 @@ function App() {
         <section className="institution-bar">
           <div className="container institution-bar-content">
             <img
-              src="/imagenes/logo_itsa2.png"
+             src={`${BASE_URL}imagenes/logo_itsa2.png`}
               alt="Identidad institucional ITSA"
             />
 
@@ -702,7 +702,7 @@ function App() {
             <div className="mascot-image reveal">
               <div className="mascot-image-ring" />
               <img
-                src="/imagenes/logo_armadillo1.png"
+                src={`${BASE_URL}imagenes/logo_armadillo1.png`}
                 alt="Armadillo representativo del ITSA"
               />
             </div>
@@ -886,7 +886,7 @@ function App() {
             </p>
 
             <a
-              href="/descargas/app-debug.apk"
+             href={`${BASE_URL}descargas/app-debug.apk`}
               download="BiblioEduTec.apk"
               className="btn btn-download"
             >
@@ -934,7 +934,7 @@ function App() {
 
               <div className="faq-logo">
                 <img
-                  src="/imagenes/logo_itsa.png"
+                  src={`${BASE_URL}imagenes/logo_itsa.png`}
                   alt="Instituto Tecnológico Superior de Acayucan"
                 />
               </div>
@@ -991,7 +991,7 @@ function App() {
           <div className="footer-main">
             <div className="footer-brand">
               <img
-                src="/imagenes/logo_itsa.png"
+                src={`${BASE_URL}imagenes/logo_itsa.png`}
                 alt="Logotipo del ITSA"
               />
 
