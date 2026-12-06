@@ -4,9 +4,13 @@ import './App.css'
 
 const BASE_URL = import.meta.env.BASE_URL
 
-// Rutas de las imágenes originales de BiblioEduTec
+// Evita que el navegador conserve imágenes antiguas en caché.
+// Se genera una versión nueva cada vez que se carga la página.
+const VERSION_IMAGENES = Date.now()
+
+// Ruta de imágenes con actualización automática de caché.
 const rutaImagen = (archivo) =>
-  `${BASE_URL}imagenes/${encodeURIComponent(archivo)}`
+  `${BASE_URL}imagenes/${encodeURIComponent(archivo)}?v=${VERSION_IMAGENES}`
 
 const respaldo = rutaImagen('logo_itsa2.png')
 
