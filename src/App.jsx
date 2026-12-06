@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import './App.css'
 
@@ -13,13 +14,18 @@ const fotos = {
   usuariosRoles: rutaImagen('usuario y roles.png'),
   reportes: rutaImagen('reportes.jpg'),
   notificaciones: rutaImagen('notificaciones.png'),
-  proyecto: rutaImagen('inicio.jpg'),
-  portada: rutaImagen('inicio.jpg'),
+
+  // Catálogo físico de libros de la biblioteca del ITSA
+  catalogoFisico: rutaImagen('catalago 1.jpg'),
+
+  // Catálogo digital de la aplicación móvil BiblioEduTec
   catalogo: rutaImagen('catalago.jpg'),
+
   escaner: rutaImagen('scaner.jpg'),
   prestamos: rutaImagen('prestamos.jpg'),
   inicio: rutaImagen('inicio.jpg'),
 }
+
 const funciones = [
   {
     icono: '📚',
@@ -27,8 +33,8 @@ const funciones = [
     titulo: 'Catálogo de libros',
     texto:
       'Explora los recursos bibliográficos y consulta información de los libros de la biblioteca.',
-    imagen: fotos.catalogo,
-    alt: 'Catálogo de libros',
+    imagen: fotos.catalogoFisico,
+    alt: 'Catálogo físico de libros de la biblioteca del ITSA',
   },
   {
     icono: '🔎',
@@ -438,43 +444,15 @@ function App() {
               </div>
             </div>
 
+            {/* PORTADA SIN IMAGEN DE FONDO */}
             <div className="hero-art reveal" style={{ position: 'relative' }}>
-              {/* IMAGEN LOCAL DE PORTADA */}
-              <div
-                aria-hidden="true"
-                style={{
-                  position: 'absolute',
-                  top: '8%',
-                  right: '2%',
-                  width: '88%',
-                  height: '78%',
-                  overflow: 'hidden',
-                  borderRadius: '34px',
-                  boxShadow: '0 25px 65px rgba(8, 20, 55, 0.28)',
-                  zIndex: 0,
-                }}
-              >
-                <ImagenLocal
-                  src={fotos.portada}
-                  alt="Portada de BiblioEduTec"
-                />
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    background:
-                      'linear-gradient(135deg, rgba(16, 32, 82, 0.05), rgba(26, 35, 126, 0.36))',
-                  }}
-                />
-              </div>
-
               <div className="hero-circle" />
               <div className="hero-ring" />
               <div className="hero-ring hero-ring-second" />
 
               <div className="hero-armadillo">
                 <img
-                 src={`${BASE_URL}imagenes/logo_armadillo1.png`}
+                  src={`${BASE_URL}imagenes/logo_armadillo1.png`}
                   alt="Armadillo representativo del ITSA"
                 />
               </div>
@@ -515,7 +493,7 @@ function App() {
         <section className="institution-bar">
           <div className="container institution-bar-content">
             <img
-             src={`${BASE_URL}imagenes/logo_itsa2.png`}
+              src={`${BASE_URL}imagenes/logo_itsa2.png`}
               alt="Identidad institucional ITSA"
             />
 
@@ -550,12 +528,11 @@ function App() {
 
             <div className="project-grid">
               <div className="project-visual reveal">
+                {/* TARJETA SIN FOTOGRAFÍA DE FONDO */}
                 <div
                   className="project-visual-card"
                   style={{
-                    backgroundImage: `linear-gradient(135deg, rgba(13, 28, 75, 0.86), rgba(26, 35, 126, 0.64)), url("${fotos.proyecto}"), url("${respaldo}")`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
+                    background: 'linear-gradient(135deg, #0d1c4b, #1a237e)',
                   }}
                 >
                   <div className="project-card-top">
@@ -884,7 +861,7 @@ function App() {
             </p>
 
             <a
-             href={`${BASE_URL}descargas/app-debug.apk`}
+              href={`${BASE_URL}descargas/app-debug.apk`}
               download="BiblioEduTec.apk"
               className="btn btn-download"
             >
