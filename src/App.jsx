@@ -2,40 +2,33 @@ import { useEffect, useState } from 'react'
 import './App.css'
 
 const BASE_URL = import.meta.env.BASE_URL
-/*
-  FOTOGRAFÍAS EXTERNAS
-  Se cargan directamente desde Internet.
-  Los logotipos y el armadillo del ITSA permanecen en public/imagenes.
-*/
+
+// Rutas de las imágenes originales de BiblioEduTec
+const rutaImagen = (archivo) =>
+  `${BASE_URL}imagenes/${encodeURIComponent(archivo)}`
+
+const respaldo = rutaImagen('logo_itsa2.png')
+
 const fotos = {
-  portada:
-    'https://images.unsplash.com/photo-1756032433560-56547efed550?auto=format&fit=crop&w=1200&q=85',
-
-  proyecto:
-    'https://images.unsplash.com/photo-1756037020659-6f9d3418f6b6?auto=format&fit=crop&w=1200&q=85',
-
-  catalogo:
-    'https://images.unsplash.com/photo-1760662084879-146e78d89119?auto=format&fit=crop&w=1000&q=85',
-
-  libros:
-    'https://images.unsplash.com/photo-1633362057656-f278a41327b5?auto=format&fit=crop&w=1000&q=85',
-
-  lectura:
-    'https://images.unsplash.com/photo-1652305489491-789257d2e95c?auto=format&fit=crop&w=1000&q=85',
-
-  laptop:
-    'https://images.unsplash.com/photo-1778735940467-1335c201966d?auto=format&fit=crop&w=1000&q=85',
+  usuariosRoles: rutaImagen('usuario y roles.png'),
+  reportes: rutaImagen('reportes.jpg'),
+  notificaciones: rutaImagen('notificaciones.png'),
+  proyecto: rutaImagen('inicio.jpg'),
+  portada: rutaImagen('inicio.jpg'),
+  catalogo: rutaImagen('catalago.jpg'),
+  escaner: rutaImagen('scaner.jpg'),
+  prestamos: rutaImagen('prestamos.jpg'),
+  inicio: rutaImagen('inicio.jpg'),
 }
-
 const funciones = [
   {
     icono: '📚',
     categoria: 'CONSULTA',
-    titulo: 'Catálogo bibliográfico',
+    titulo: 'Catálogo de libros',
     texto:
       'Explora los recursos bibliográficos y consulta información de los libros de la biblioteca.',
     imagen: fotos.catalogo,
-    alt: 'Estanterías de libros en una biblioteca',
+    alt: 'Catálogo de libros',
   },
   {
     icono: '🔎',
@@ -43,8 +36,8 @@ const funciones = [
     titulo: 'Escáner QR',
     texto:
       'Identifica libros mediante el escaneo de códigos QR desde tu dispositivo móvil.',
-    imagen: fotos.laptop,
-    alt: 'Estudiante utilizando tecnología para estudiar',
+    imagen: fotos.escaner,
+    alt: 'Escáner de códigos QR',
   },
   {
     icono: '📖',
@@ -52,8 +45,8 @@ const funciones = [
     titulo: 'Préstamos',
     texto:
       'Consulta solicitudes, préstamos activos y el seguimiento de las devoluciones.',
-    imagen: fotos.lectura,
-    alt: 'Espacio de lectura dentro de una biblioteca',
+    imagen: fotos.prestamos,
+    alt: 'Préstamos de la biblioteca',
   },
   {
     icono: '👥',
@@ -61,8 +54,8 @@ const funciones = [
     titulo: 'Usuarios y roles',
     texto:
       'Organiza el acceso a las herramientas de acuerdo con los roles de usuario.',
-    imagen: fotos.portada,
-    alt: 'Espacio universitario para estudiantes',
+    imagen: fotos.usuariosRoles,
+    alt: 'Perfiles de alumno y administrador',
   },
   {
     icono: '📊',
@@ -70,8 +63,8 @@ const funciones = [
     titulo: 'Reportes',
     texto:
       'Consulta información relacionada con los movimientos bibliotecarios.',
-    imagen: fotos.libros,
-    alt: 'Colección de libros organizados en estantes',
+    imagen: fotos.reportes,
+    alt: 'Reportes de la biblioteca',
   },
   {
     icono: '🔔',
@@ -79,8 +72,8 @@ const funciones = [
     titulo: 'Notificaciones',
     texto:
       'Mantente informado sobre las actividades y avisos relacionados con los préstamos.',
-    imagen: fotos.proyecto,
-    alt: 'Interior de una biblioteca universitaria',
+    imagen: fotos.notificaciones,
+    alt: 'Notificaciones de préstamos',
   },
 ]
 
@@ -92,7 +85,7 @@ const pantallas = [
     detalle:
       'Un espacio de bienvenida con acceso a las principales opciones de la aplicación.',
     color: 'screen-blue',
-    imagen: fotos.portada,
+    imagen: fotos.inicio,
   },
   {
     numero: '02',
@@ -110,7 +103,7 @@ const pantallas = [
     detalle:
       'Una herramienta para identificar libros mediante sus códigos QR.',
     color: 'screen-cyan',
-    imagen: fotos.laptop,
+    imagen: fotos.escaner,
   },
   {
     numero: '04',
@@ -119,7 +112,7 @@ const pantallas = [
     detalle:
       'Un espacio para consultar solicitudes y dar seguimiento a los préstamos.',
     color: 'screen-wine',
-    imagen: fotos.lectura,
+    imagen: fotos.prestamos,
   },
 ]
 
@@ -161,7 +154,7 @@ const preguntas = [
   {
     pregunta: '¿Qué funciones ofrece?',
     respuesta:
-      'La propuesta contempla herramientas como catálogo bibliográfico, escaneo de códigos QR, gestión de préstamos y funciones administrativas.',
+      'La propuesta contempla herramientas como catálogo de libros, escaneo de códigos QR, gestión de préstamos y funciones administrativas.',
   },
   {
     pregunta: '¿La página web es el sistema bibliotecario?',
@@ -183,14 +176,21 @@ const enlaces = [
   { texto: 'Información', destino: '#preguntas' },
 ]
 
-function ImagenInternet({ src, alt, style = {} }) {
+function ImagenLocal({ src, alt, style = {} }) {
   return (
     <img
       src={src}
       alt={alt}
       loading="lazy"
       decoding="async"
-      referrerPolicy="no-referrer"
+      onError={(evento) => {
+        const imagen = evento.currentTarget
+        if (imagen.getAttribute('src') !== respaldo) {
+          imagen.src = respaldo
+          imagen.alt = 'BiblioEduTec'
+          imagen.style.objectFit = 'contain'
+        }
+      }}
       style={{
         display: 'block',
         width: '100%',
@@ -439,7 +439,7 @@ function App() {
             </div>
 
             <div className="hero-art reveal" style={{ position: 'relative' }}>
-              {/* FOTOGRAFÍA EXTERNA DE BIBLIOTECA */}
+              {/* IMAGEN LOCAL DE PORTADA */}
               <div
                 aria-hidden="true"
                 style={{
@@ -454,9 +454,9 @@ function App() {
                   zIndex: 0,
                 }}
               >
-                <ImagenInternet
+                <ImagenLocal
                   src={fotos.portada}
-                  alt="Estudiante estudiando en una biblioteca"
+                  alt="Portada de BiblioEduTec"
                 />
                 <div
                   style={{
@@ -553,7 +553,7 @@ function App() {
                 <div
                   className="project-visual-card"
                   style={{
-                    backgroundImage: `linear-gradient(135deg, rgba(13, 28, 75, 0.86), rgba(26, 35, 126, 0.64)), url("${fotos.proyecto}")`,
+                    backgroundImage: `linear-gradient(135deg, rgba(13, 28, 75, 0.86), rgba(26, 35, 126, 0.64)), url("${fotos.proyecto}"), url("${respaldo}")`,
                     backgroundSize: 'cover',
                     backgroundPosition: 'center',
                   }}
@@ -664,10 +664,11 @@ function App() {
                       marginBottom: '22px',
                     }}
                   >
-                    <ImagenInternet
+                    <ImagenLocal
                       src={funcion.imagen}
                       alt={funcion.alt}
                       style={{
+                        objectFit: funcion.imagen === fotos.usuariosRoles ? 'contain' : 'cover',
                         transition: 'transform 450ms ease',
                       }}
                     />
@@ -746,9 +747,7 @@ function App() {
               </h2>
 
               <p>
-                Explora estas ilustraciones representativas de las áreas
-                principales de la aplicación. No son capturas reales de
-                pantalla.
+                Explora las áreas principales de la aplicación.
               </p>
             </div>
 
@@ -767,7 +766,7 @@ function App() {
                       <span>● ● ●</span>
                     </div>
 
-                    {/* IMAGEN EXTERNA DE LA SECCIÓN */}
+                    {/* IMAGEN LOCAL DE LA SECCIÓN */}
                     <div
                       style={{
                         height: '105px',
@@ -777,7 +776,7 @@ function App() {
                         marginBottom: '12px',
                       }}
                     >
-                      <ImagenInternet
+                      <ImagenLocal
                         src={pantalla.imagen}
                         alt={`Fotografía ilustrativa de ${pantalla.titulo}`}
                       />
@@ -816,8 +815,7 @@ function App() {
 
             <p className="screens-note">
               <span>✦</span>
-              Las fotografías son ilustrativas. Las vistas no representan
-              capturas reales de la aplicación.
+              Secciones principales de BiblioEduTec para Android.
             </p>
           </div>
         </section>
