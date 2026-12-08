@@ -1,30 +1,30 @@
-
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef, useCallback, memo } from 'react'
 import './App.css'
 
-const BASE_URL = import.meta.env.BASE_URL
+/* ─────────────────────────────────────────────
+   CONFIGURACIÓN Y RUTAS
+   ───────────────────────────────────────────── */
 
-// Evita que el navegador conserve imágenes antiguas en caché.
-// Se genera una versión nueva cada vez que se carga la página.
-const VERSION_IMAGENES = Date.now()
+const rawBase = import.meta.env.BASE_URL || '/'
+const BASE_URL = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
+const VERSION_IMAGENES = import.meta.env.VITE_APP_VERSION || '1.0.0'
 
-// Ruta de imágenes con actualización automática de caché.
 const rutaImagen = (archivo) =>
   `${BASE_URL}imagenes/${encodeURIComponent(archivo)}?v=${VERSION_IMAGENES}`
 
-const respaldo = rutaImagen('logo_itsa2.png')
+const RESPALDO = rutaImagen('logo_itsa2.png')
+const RUTA_APK = `${BASE_URL}descargas/app-debug.apk`
+
+/* ─────────────────────────────────────────────
+   DATOS
+   ───────────────────────────────────────────── */
 
 const fotos = {
   usuariosRoles: rutaImagen('usuario y roles.png'),
   reportes: rutaImagen('reportes.jpg'),
   notificaciones: rutaImagen('notificaciones.png'),
-
-  // Catálogo físico de libros de la biblioteca del ITSA
   catalogoFisico: rutaImagen('catalago 1.jpg'),
-
-  // Catálogo digital de la aplicación móvil BiblioEduTec
   catalogo: rutaImagen('catalago.jpg'),
-
   escaner: rutaImagen('scaner.jpg'),
   prestamos: rutaImagen('prestamos.jpg'),
   inicio: rutaImagen('inicio.jpg'),
@@ -66,6 +66,7 @@ const funciones = [
       'Organiza el acceso a las herramientas de acuerdo con los roles de usuario.',
     imagen: fotos.usuariosRoles,
     alt: 'Perfiles de alumno y administrador',
+    ajuste: 'contain',
   },
   {
     icono: '📊',
@@ -186,47 +187,104 @@ const enlaces = [
   { texto: 'Información', destino: '#preguntas' },
 ]
 
-function ImagenLocal({ src, alt, style = {} }) {
-  return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      onError={(evento) => {
-        const imagen = evento.currentTarget
-        if (imagen.getAttribute('src') !== respaldo) {
-          imagen.src = respaldo
-          imagen.alt = 'BiblioEduTec'
-          imagen.style.objectFit = 'contain'
-        }
-      }}
-      style={{
-        display: 'block',
-        width: '100%',
-        height: '100%',
-        objectFit: 'cover',
-        ...style,
-      }}
-    />
-  )
+/* ─────────────────────────────────────────────
+   HOOKS
+   ───────────────────────────────────────────── */
+
+function useScrollProgress(umbral = 450) {
+  const [progreso, setProgreso] = useState(0)
+  const [mostrarArriba, setMostrarArriba] = useState(false)
+
+  useEffect(() => {
+    let ticking = false
+
+    const actualizar = () => {
+      const y = window.scrollY
+      const total = document.documentElement.scrollHeight - window.innerHeight
+      setProgreso(total > 0 ? Math.min(100, Math.max(0, (y / total) * 100)) : 0)
+      setMostrarArriba(y > umbral)
+      ticking = false
+    }
+
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true
+        requestAnimationFrame(actualizar)
+      }
+    }
+
+    actualizar()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [umbral])
+
+  return { progreso, mostrarArriba }
 }
 
-function App() {
-  const [menuAbierto, setMenuAbierto] = useState(false)
-  const [preguntaAbierta, setPreguntaAbierta] = useState(0)
-  const [pantallaActiva, setPantallaActiva] = useState(null)
-  const [mostrarArriba, setMostrarArriba] = useState(false)
-  const [progreso, setProgreso] = useState(0)
-  const [seccionActiva, setSeccionActiva] = useState('#inicio')
+function useScrollSpy(selectores, offset = 150) {
+  const [activa, setActiva] = useState(selectores[0] ?? '')
 
+  useEffect(() => {
+    const elementos = selectores
+      .map((sel) => {
+        const el = document.querySelector(sel)
+        return el ? { destino: sel, el } : null
+      })
+      .filter(Boolean)
+
+    if (elementos.length === 0) return
+
+    let ticking = false
+
+    const actualizar = () => {
+      let actual = selectores[0]
+      for (const { destino, el } of elementos) {
+        if (el.getBoundingClientRect().top <= offset) actual = destino
+      }
+      setActiva((prev) => (prev === actual ? prev : actual))
+      ticking = false
+    }
+
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true
+        requestAnimationFrame(actualizar)
+      }
+    }
+
+    actualizar()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [selectores, offset])
+
+  return activa
+}
+
+function useBodyLock(activo) {
+  useEffect(() => {
+    if (!activo) return
+    const original = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = original
+    }
+  }, [activo])
+}
+
+function useReveal() {
   useEffect(() => {
     const elementos = document.querySelectorAll('.reveal')
 
     if (!('IntersectionObserver' in window)) {
-      elementos.forEach((elemento) =>
-        elemento.classList.add('visible')
-      )
+      elementos.forEach((el) => el.classList.add('visible'))
       return
     }
 
@@ -242,94 +300,160 @@ function App() {
       { threshold: 0.12 }
     )
 
-    elementos.forEach((elemento) => observador.observe(elemento))
-
+    elementos.forEach((el) => observador.observe(el))
     return () => observador.disconnect()
   }, [])
+}
 
-  useEffect(() => {
-    const controlarScroll = () => {
-      const desplazamiento = window.scrollY
-      const alturaTotal =
-        document.documentElement.scrollHeight - window.innerHeight
+/* ─────────────────────────────────────────────
+   COMPONENTES AUXILIARES
+   ───────────────────────────────────────────── */
 
-      const porcentaje =
-        alturaTotal > 0
-          ? Math.min(
-              100,
-              Math.max(0, (desplazamiento / alturaTotal) * 100)
-            )
-          : 0
-
-      setProgreso(porcentaje)
-      setMostrarArriba(desplazamiento > 450)
-
-      const secciones = enlaces
-        .map((enlace) => document.querySelector(enlace.destino))
-        .filter(Boolean)
-
-      let actual = '#inicio'
-
-      secciones.forEach((seccion) => {
-        if (seccion.getBoundingClientRect().top <= 150) {
-          actual = `#${seccion.id}`
-        }
-      })
-
-      setSeccionActiva(actual)
-    }
-
-    controlarScroll()
-
-    window.addEventListener('scroll', controlarScroll, {
-      passive: true,
-    })
-    window.addEventListener('resize', controlarScroll)
-
-    return () => {
-      window.removeEventListener('scroll', controlarScroll)
-      window.removeEventListener('resize', controlarScroll)
+const ImagenLocal = memo(function ImagenLocal({ src, alt, style = {} }) {
+  const handleError = useCallback((evento) => {
+    const img = evento.currentTarget
+    if (img.getAttribute('src') !== RESPALDO) {
+      img.src = RESPALDO
+      img.style.objectFit = 'contain'
     }
   }, [])
 
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      onError={handleError}
+      style={{
+        display: 'block',
+        width: '100%',
+        height: '100%',
+        objectFit: 'cover',
+        ...style,
+      }}
+    />
+  )
+})
+
+function ScrollProgress({ progreso }) {
+  return (
+    <div className="scroll-progress" aria-hidden="true">
+      <div className="scroll-progress-bar" style={{ width: `${progreso}%` }} />
+    </div>
+  )
+}
+
+function BackToTop({ visible, onClick }) {
+  if (!visible) return null
+  return (
+    <button
+      className="back-to-top"
+      type="button"
+      onClick={onClick}
+      aria-label="Volver al inicio"
+    >
+      ↑
+    </button>
+  )
+}
+
+function ScreenModal({ pantalla, onClose }) {
+  const dialogRef = useRef(null)
+
   useEffect(() => {
-    const cerrarConEscape = (evento) => {
-      if (evento.key === 'Escape') {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (pantalla && !dialog.open) dialog.showModal()
+    if (!pantalla && dialog.open) dialog.close()
+  }, [pantalla])
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    const handleClose = () => onClose()
+    dialog.addEventListener('close', handleClose)
+    return () => dialog.removeEventListener('close', handleClose)
+  }, [onClose])
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="screen-modal"
+      aria-labelledby="screen-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      {pantalla && (
+        <>
+          <button
+            className="modal-close"
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar ventana"
+          >
+            ✕
+          </button>
+
+          <span className="modal-number">SECCIÓN {pantalla.numero}</span>
+          <div className="modal-symbol">{pantalla.icono}</div>
+          <h3 id="screen-modal-title">{pantalla.titulo}</h3>
+          <p>{pantalla.detalle}</p>
+
+          <button
+            type="button"
+            className="btn btn-primary modal-button"
+            onClick={onClose}
+          >
+            Entendido
+          </button>
+        </>
+      )}
+    </dialog>
+  )
+}
+
+/* ─────────────────────────────────────────────
+   APP PRINCIPAL
+   ───────────────────────────────────────────── */
+
+function App() {
+  const [menuAbierto, setMenuAbierto] = useState(false)
+  const [preguntaAbierta, setPreguntaAbierta] = useState(null)
+  const [pantallaActiva, setPantallaActiva] = useState(null)
+
+  const { progreso, mostrarArriba } = useScrollProgress()
+  const seccionActiva = useScrollSpy(enlaces.map((e) => e.destino))
+
+  useReveal()
+  useBodyLock(Boolean(pantallaActiva || menuAbierto))
+
+  const cerrarMenu = useCallback(() => setMenuAbierto(false), [])
+
+  const irArriba = useCallback(() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+  }, [])
+
+  useEffect(() => {
+    const cerrarConEscape = (e) => {
+      if (e.key === 'Escape') {
         setPantallaActiva(null)
         setMenuAbierto(false)
       }
     }
-
     window.addEventListener('keydown', cerrarConEscape)
-
-    return () =>
-      window.removeEventListener('keydown', cerrarConEscape)
+    return () => window.removeEventListener('keydown', cerrarConEscape)
   }, [])
-
-  useEffect(() => {
-    document.body.style.overflow =
-      pantallaActiva || menuAbierto ? 'hidden' : ''
-
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [pantallaActiva, menuAbierto])
-
-  const cerrarMenu = () => setMenuAbierto(false)
-
-  const irArriba = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
 
   return (
     <>
-      {/* BARRA DE PROGRESO */}
-      <div className="scroll-progress" aria-hidden="true">
-        <div
-          className="scroll-progress-bar"
-          style={{ width: `${progreso}%` }}
-        />
-      </div>
+      <a href="#inicio" className="skip-link">
+        Saltar al contenido principal
+      </a>
+
+      <ScrollProgress progreso={progreso} />
 
       {/* NAVEGACIÓN */}
       <header className="navbar">
@@ -340,9 +464,7 @@ function App() {
               alt="Logotipo del ITSA"
               className="brand-itsa"
             />
-
             <span className="brand-divider" />
-
             <span className="brand-name">
               Biblio<span>EduTec</span>
               <small>Biblioteca digital</small>
@@ -430,7 +552,6 @@ function App() {
                 <a href="#descarga" className="btn btn-primary">
                   Descargar aplicación <span>↓</span>
                 </a>
-
                 <a href="#proyecto" className="btn btn-outline">
                   Conocer el proyecto <span>→</span>
                 </a>
@@ -448,7 +569,6 @@ function App() {
               </div>
             </div>
 
-            {/* PORTADA SIN IMAGEN DE FONDO */}
             <div className="hero-art reveal" style={{ position: 'relative' }}>
               <div className="hero-circle" />
               <div className="hero-ring" />
@@ -500,14 +620,10 @@ function App() {
               src={`${BASE_URL}imagenes/logo_itsa2.png`}
               alt="Identidad institucional ITSA"
             />
-
             <div className="institution-bar-text">
-              <strong>
-                Instituto Tecnológico Superior de Acayucan
-              </strong>
+              <strong>Instituto Tecnológico Superior de Acayucan</strong>
               <span>Ingeniería en Sistemas Computacionales</span>
             </div>
-
             <div className="institution-bar-tag">
               <span>✦</span> PROYECTO ACADÉMICO
             </div>
@@ -532,7 +648,6 @@ function App() {
 
             <div className="project-grid">
               <div className="project-visual reveal">
-                {/* TARJETA SIN FOTOGRAFÍA DE FONDO */}
                 <div
                   className="project-visual-card"
                   style={{
@@ -568,9 +683,7 @@ function App() {
               </div>
 
               <div className="project-copy reveal">
-                <span className="section-kicker">
-                  INNOVACIÓN EDUCATIVA
-                </span>
+                <span className="section-kicker">INNOVACIÓN EDUCATIVA</span>
 
                 <h2>
                   Una nueva manera de acercarse a los recursos bibliográficos.
@@ -578,8 +691,8 @@ function App() {
 
                 <p>
                   BiblioEduTec es un proyecto académico enfocado en el
-                  desarrollo de una solución digital para apoyar la gestión
-                  de los recursos bibliográficos del Instituto Tecnológico
+                  desarrollo de una solución digital para apoyar la gestión de
+                  los recursos bibliográficos del Instituto Tecnológico
                   Superior de Acayucan.
                 </p>
 
@@ -633,9 +746,8 @@ function App() {
                 <article
                   className="feature-card reveal"
                   key={funcion.titulo}
-                  style={{ transitionDelay: `${indice * 70}ms` }}
+                  style={{ '--delay': `${indice * 70}ms` }}
                 >
-                  {/* FOTOGRAFÍA DE CADA FUNCIÓN */}
                   <div
                     style={{
                       height: '145px',
@@ -648,23 +760,16 @@ function App() {
                     <ImagenLocal
                       src={funcion.imagen}
                       alt={funcion.alt}
-                      style={{
-                        objectFit: funcion.imagen === fotos.usuariosRoles ? 'contain' : 'cover',
-                        transition: 'transform 450ms ease',
-                      }}
+                      style={{ objectFit: funcion.ajuste || 'cover' }}
                     />
                   </div>
 
                   <div className="feature-card-top">
                     <span className="feature-icon">{funcion.icono}</span>
-                    <span className="feature-index">
-                      0{indice + 1}
-                    </span>
+                    <span className="feature-index">0{indice + 1}</span>
                   </div>
 
-                  <span className="feature-category">
-                    {funcion.categoria}
-                  </span>
+                  <span className="feature-category">{funcion.categoria}</span>
 
                   <h3>{funcion.titulo}</h3>
                   <p>{funcion.texto}</p>
@@ -690,9 +795,7 @@ function App() {
             </div>
 
             <div className="mascot-copy reveal">
-              <span className="section-kicker">
-                IDENTIDAD INSTITUCIONAL
-              </span>
+              <span className="section-kicker">IDENTIDAD INSTITUCIONAL</span>
 
               <h2>
                 Innovación con
@@ -702,8 +805,8 @@ function App() {
 
               <p>
                 BiblioEduTec forma parte de una iniciativa académica vinculada
-                con la formación en Ingeniería en Sistemas Computacionales y
-                el aprovechamiento de la tecnología en el entorno educativo.
+                con la formación en Ingeniería en Sistemas Computacionales y el
+                aprovechamiento de la tecnología en el entorno educativo.
               </p>
 
               <a href="#descarga" className="btn btn-light">
@@ -717,19 +820,13 @@ function App() {
         <section className="section application-section" id="aplicacion">
           <div className="container">
             <div className="section-heading reveal">
-              <span className="section-kicker">
-                03 / EXPERIENCIA MÓVIL
-              </span>
-
+              <span className="section-kicker">03 / EXPERIENCIA MÓVIL</span>
               <h2>
                 Una experiencia
                 <br />
                 <span>pensada para Android.</span>
               </h2>
-
-              <p>
-                Explora las áreas principales de la aplicación.
-              </p>
+              <p>Explora las áreas principales de la aplicación.</p>
             </div>
 
             <div className="app-screen-grid">
@@ -747,7 +844,6 @@ function App() {
                       <span>● ● ●</span>
                     </div>
 
-                    {/* IMAGEN LOCAL DE LA SECCIÓN */}
                     <div
                       style={{
                         height: '105px',
@@ -764,13 +860,9 @@ function App() {
                     </div>
 
                     <div className="screen-illustration">
-                      <div className="screen-symbol">
-                        {pantalla.icono}
-                      </div>
-
+                      <div className="screen-symbol">{pantalla.icono}</div>
                       <strong>{pantalla.titulo}</strong>
                       <span>{pantalla.detalle}</span>
-
                       <div className="screen-lines">
                         <i />
                         <i />
@@ -805,9 +897,7 @@ function App() {
         <section className="section steps-section">
           <div className="container">
             <div className="section-heading reveal">
-              <span className="section-kicker">
-                04 / COMIENZA AQUÍ
-              </span>
+              <span className="section-kicker">04 / COMIENZA AQUÍ</span>
               <h2>
                 Tres pasos para
                 <br />
@@ -824,7 +914,7 @@ function App() {
                 <article
                   className="step-card reveal"
                   key={paso.numero}
-                  style={{ transitionDelay: `${indice * 100}ms` }}
+                  style={{ '--delay': `${indice * 100}ms` }}
                 >
                   <div className="step-number">{paso.numero}</div>
                   <div className="step-icon">{paso.icono}</div>
@@ -859,37 +949,33 @@ function App() {
             </h2>
 
             <p>
-              Descarga el instalador de BiblioEduTec y conoce la propuesta
-              de biblioteca digital del Instituto Tecnológico Superior
-              de Acayucan.
+              Descarga el instalador de BiblioEduTec y conoce la propuesta de
+              biblioteca digital del Instituto Tecnológico Superior de
+              Acayucan.
             </p>
 
             <a
-              href={`${BASE_URL}descargas/app-debug.apk`}
+              href={RUTA_APK}
               download="BiblioEduTec.apk"
               className="btn btn-download"
             >
               <span className="download-icon">↓</span>
-
               <span>
                 Descargar APK
                 <small>Aplicación para Android</small>
               </span>
-
               <span className="download-arrow">↗</span>
             </a>
 
             <div className="download-details">
               <span>✓ Archivo de instalación APK</span>
-              <span>
-                ✓ Compatible con dispositivos Android compatibles
-              </span>
+              <span>✓ Compatible con dispositivos Android compatibles</span>
             </div>
 
             <p className="download-disclaimer">
               La instalación puede requerir autorización para instalar
-              aplicaciones desde esta fuente. Verifica la compatibilidad
-              de tu dispositivo.
+              aplicaciones desde esta fuente. Verifica la compatibilidad de tu
+              dispositivo.
             </p>
           </div>
         </section>
@@ -899,16 +985,14 @@ function App() {
           <div className="container faq-grid">
             <div className="faq-intro reveal">
               <span className="section-kicker">05 / INFORMACIÓN</span>
-
               <h2>
                 Resolvemos
                 <br />
                 tus dudas.
               </h2>
-
               <p>
-                Conoce más sobre BiblioEduTec, sus características y la
-                descarga de su aplicación.
+                Conoce más sobre BiblioEduTec, sus características y la descarga
+                de su aplicación.
               </p>
 
               <div className="faq-logo">
@@ -924,41 +1008,45 @@ function App() {
             </div>
 
             <div className="faq-list">
-              {preguntas.map((item, indice) => (
-                <article
-                  className="faq-item reveal"
-                  key={item.pregunta}
-                >
-                  <button
-                    type="button"
-                    className="faq-question"
-                    aria-expanded={preguntaAbierta === indice}
-                    onClick={() =>
-                      setPreguntaAbierta(
-                        preguntaAbierta === indice ? null : indice
-                      )
-                    }
-                  >
-                    <span className="faq-question-number">
-                      0{indice + 1}
-                    </span>
+              {preguntas.map((item, indice) => {
+                const abierta = preguntaAbierta === indice
+                const panelId = `faq-answer-${indice}`
+                const btnId = `faq-question-${indice}`
 
-                    <span className="faq-question-text">
-                      {item.pregunta}
-                    </span>
+                return (
+                  <article className="faq-item reveal" key={item.pregunta}>
+                    <button
+                      type="button"
+                      id={btnId}
+                      className="faq-question"
+                      aria-expanded={abierta}
+                      aria-controls={panelId}
+                      onClick={() =>
+                        setPreguntaAbierta(abierta ? null : indice)
+                      }
+                    >
+                      <span className="faq-question-number">
+                        0{indice + 1}
+                      </span>
+                      <span className="faq-question-text">
+                        {item.pregunta}
+                      </span>
+                      <span className="faq-plus">{abierta ? '−' : '+'}</span>
+                    </button>
 
-                    <span className="faq-plus">
-                      {preguntaAbierta === indice ? '−' : '+'}
-                    </span>
-                  </button>
-
-                  {preguntaAbierta === indice && (
-                    <div className="faq-answer">
-                      <p>{item.respuesta}</p>
-                    </div>
-                  )}
-                </article>
-              ))}
+                    {abierta && (
+                      <div
+                        className="faq-answer"
+                        id={panelId}
+                        role="region"
+                        aria-labelledby={btnId}
+                      >
+                        <p>{item.respuesta}</p>
+                      </div>
+                    )}
+                  </article>
+                )
+              })}
             </div>
           </div>
         </section>
@@ -973,20 +1061,16 @@ function App() {
                 src={`${BASE_URL}imagenes/logo_itsa.png`}
                 alt="Logotipo del ITSA"
               />
-
               <div>
                 <h3>
                   Biblio<span>EduTec</span>
                 </h3>
-                <p>
-                  Tecnología e innovación al servicio de la educación.
-                </p>
+                <p>Tecnología e innovación al servicio de la educación.</p>
               </div>
             </div>
 
             <div className="footer-links">
               <span className="footer-links-title">EXPLORA</span>
-
               <a href="#inicio">Inicio</a>
               <a href="#proyecto">Proyecto</a>
               <a href="#funciones">Funciones</a>
@@ -996,9 +1080,7 @@ function App() {
 
             <div className="footer-project">
               <span className="footer-links-title">INSTITUCIÓN</span>
-              <strong>
-                Instituto Tecnológico Superior de Acayucan
-              </strong>
+              <strong>Instituto Tecnológico Superior de Acayucan</strong>
               <span>Ingeniería en Sistemas Computacionales</span>
               <span>Proyecto académico</span>
             </div>
@@ -1017,65 +1099,12 @@ function App() {
         </div>
       </footer>
 
-      {/* VENTANA DE INFORMACIÓN */}
-      {pantallaActiva && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setPantallaActiva(null)}
-          role="presentation"
-        >
-          <div
-            className="screen-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="screen-modal-title"
-            onClick={(evento) => evento.stopPropagation()}
-          >
-            <button
-              className="modal-close"
-              type="button"
-              onClick={() => setPantallaActiva(null)}
-              aria-label="Cerrar ventana"
-            >
-              ✕
-            </button>
+      <ScreenModal
+        pantalla={pantallaActiva}
+        onClose={() => setPantallaActiva(null)}
+      />
 
-            <span className="modal-number">
-              SECCIÓN {pantallaActiva.numero}
-            </span>
-
-            <div className="modal-symbol">
-              {pantallaActiva.icono}
-            </div>
-
-            <h3 id="screen-modal-title">
-              {pantallaActiva.titulo}
-            </h3>
-
-            <p>{pantallaActiva.detalle}</p>
-
-            <button
-              type="button"
-              className="btn btn-primary modal-button"
-              onClick={() => setPantallaActiva(null)}
-            >
-              Entendido
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* VOLVER ARRIBA */}
-      {mostrarArriba && (
-        <button
-          className="back-to-top"
-          type="button"
-          onClick={irArriba}
-          aria-label="Volver al inicio"
-        >
-          ↑
-        </button>
-      )}
+      <BackToTop visible={mostrarArriba} onClick={irArriba} />
     </>
   )
 }
